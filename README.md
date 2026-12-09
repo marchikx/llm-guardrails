@@ -17,10 +17,18 @@ assertLlmAllowed("gpt-4o-mini", 100, 50, {
 }, { store: new InMemoryCostStore(), dailyHardCapUsd: 50 });
 ```
 
+The check reserves the predicted cost. After the call, report what it really cost with `recordLlmSpend(correlationId, ...)`, or `cancelLlmReservation(correlationId)` if it failed before anything was billed.
+
 ```bash
 npm run verify
 ```
 
 Unknown model names return `UNKNOWN_MODEL` — no silent “assume expensive” pricing.
+
+## Failure notes
+
+Each note covers one failure on the spend path: how to reproduce it, the test, the fix, and what was left out.
+
+- [Parallel calls overshoot the daily hard cap](docs/failure-notes/parallel-calls-overshoot-cap.md)
 
 MIT · Hire: https://github.com/marchikx/marchikx/issues/new?template=hire.md
