@@ -3,7 +3,7 @@
 [![CI](https://github.com/marchikx/llm-guardrails/actions/workflows/ci.yml/badge.svg)](https://github.com/marchikx/llm-guardrails/actions/workflows/ci.yml)
 
 **Audience:** anyone shipping agent/worker code that calls paid models.  
-**Promise:** unknown models deny; daily hard cap fail-closed; kill switch; PII/prompt sanitize helpers.
+**What it does:** unknown models are denied; a daily hard cap fails closed, also under parallel calls; kill switch; PII/prompt sanitize helpers.
 
 **Demo:** “Block an LLM call” on https://marchikx.github.io/ops-hq-demo/
 

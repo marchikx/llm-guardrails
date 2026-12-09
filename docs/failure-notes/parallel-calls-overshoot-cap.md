@@ -12,10 +12,12 @@
 
 The gate now reserves the predicted cost of each call it lets through. The cap is checked against recorded spend plus open reservations. Check and reserve happen in one synchronous step, so in one Node process no other call can run between them. `recordLlmSpend` replaces the reservation with the actual cost, so a finished call is counted once. `cancelLlmReservation` frees the reservation of a call that failed before the provider billed it.
 
-Reserving the predicted cost is conservative: if the model writes fewer tokens than requested, the headroom comes back when the call settles.
+Reserving the predicted cost is conservative: if the model writes fewer tokens than requested, the headroom comes back when the call settles. A reservation that is never settled expires after 15 minutes (`reservationTtlMs`), so a crashed worker cannot block the rest of the day.
+
+Behaviour change: `recordLlmSpend` used to ignore its id. It now returns `false` when the id has no open reservation, so a caller passing the wrong id can see it.
 
 ## Out of scope
 
 - Several processes sharing one budget. `InMemoryCostStore` is per process; a shared store needs an atomic check-and-reserve (for example one SQL `UPDATE ... WHERE spent + reserved + cost <= cap`).
-- Reservations that are never settled or cancelled (a crashed worker). They count until the UTC day ends.
+- A call that runs longer than the reservation TTL stops being counted before it settles.
 - Calls that bill more than predicted. The actual cost is recorded, but the cap was checked against the prediction.
