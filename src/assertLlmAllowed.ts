@@ -55,7 +55,10 @@ export function assertLlmAllowed(
   return { correlationId };
 }
 
-/** Settles a call: its reservation is replaced by the actual cost. */
+/**
+ * Settles a call: its reservation is replaced by the actual cost. Returns false when the id has no
+ * open reservation (never issued, already settled, or expired); the spend is still recorded.
+ */
 export function recordLlmSpend(
   correlationId: string,
   ctx: LlmGateContext,
@@ -63,11 +66,12 @@ export function recordLlmSpend(
   promptTokens: number,
   completionTokens: number,
   options: AssertLlmOptions = {},
-): void {
+): boolean {
   const store = options.store ?? defaultCostStore;
   const priced = priceLlmCall(model, promptTokens, completionTokens);
-  store.releaseReservation(correlationId);
+  const settled = store.releaseReservation(correlationId);
   store.recordSpend(resolveOrgId(ctx), priced.costUsd);
+  return settled;
 }
 
 /** For a call that failed before the provider billed anything: frees its share of the cap. */

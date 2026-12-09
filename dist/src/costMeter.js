@@ -1,3 +1,6 @@
+import { randomUUID } from "node:crypto";
+/** How long a reservation holds the cap if the call is never settled or cancelled (crashed worker, lost id). */
+export const DEFAULT_RESERVATION_TTL_MS = 15 * 60 * 1000;
 function utcDayKey(now = new Date()) {
     return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}-${String(now.getUTCDate()).padStart(2, "0")}`;
 }
@@ -8,6 +11,10 @@ export class InMemoryCostStore {
     records = [];
     /** Predicted cost of calls that passed the gate but have not reported actual spend yet. */
     reservations = new Map();
+    reservationTtlMs;
+    constructor(options = {}) {
+        this.reservationTtlMs = options.reservationTtlMs ?? DEFAULT_RESERVATION_TTL_MS;
+    }
     recordSpend(organizationId, costUsd, at = new Date()) {
         if (costUsd < 0) {
             throw new Error("costUsd must be non-negative");
@@ -27,7 +34,12 @@ export class InMemoryCostStore {
         if (costUsd < 0) {
             throw new Error("costUsd must be non-negative");
         }
-        this.reservations.set(reservationId, { organizationId, dayKey: utcDayKey(at), costUsd });
+        this.reservations.set(reservationId, {
+            organizationId,
+            dayKey: utcDayKey(at),
+            costUsd,
+            expiresAt: at.getTime() + this.reservationTtlMs,
+        });
     }
     /** Drops a reservation; returns false if it was unknown or already released. */
     releaseReservation(reservationId) {
@@ -37,7 +49,11 @@ export class InMemoryCostStore {
     getDailyCommittedUsd(organizationId, at = new Date()) {
         const dayKey = utcDayKey(at);
         let reserved = 0;
-        for (const r of this.reservations.values()) {
+        for (const [id, r] of this.reservations) {
+            if (r.expiresAt <= at.getTime()) {
+                this.reservations.delete(id);
+                continue;
+            }
             if (r.organizationId === organizationId && r.dayKey === dayKey) {
                 reserved += r.costUsd;
             }
@@ -72,6 +88,5 @@ export class InMemoryCostStore {
 export const defaultCostStore = new InMemoryCostStore();
 export function makeCorrelationId(action) {
     const slug = action.replace(/[^a-z0-9]+/gi, "-").slice(0, 32);
-    const rand = Math.random().toString(36).slice(2, 10);
-    return `corr_${slug}_${rand}`;
+    return `corr_${slug}_${randomUUID()}`;
 }

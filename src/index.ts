@@ -11,6 +11,8 @@ export {
   InMemoryCostStore,
   defaultCostStore,
   makeCorrelationId,
+  DEFAULT_RESERVATION_TTL_MS,
+  type CostStoreOptions,
   type SpendRecord,
 } from "./costMeter.js";
 

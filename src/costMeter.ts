@@ -1,3 +1,10 @@
+import { randomUUID } from "node:crypto";
+
+/** How long a reservation holds the cap if the call is never settled or cancelled (crashed worker, lost id). */
+export const DEFAULT_RESERVATION_TTL_MS = 15 * 60 * 1000;
+
+export type CostStoreOptions = { reservationTtlMs?: number };
+
 function utcDayKey(now = new Date()): string {
   return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}-${String(now.getUTCDate()).padStart(2, "0")}`;
 }
@@ -15,7 +22,15 @@ export class InMemoryCostStore {
   private globalKillSwitch = false;
   private readonly records: SpendRecord[] = [];
   /** Predicted cost of calls that passed the gate but have not reported actual spend yet. */
-  private readonly reservations = new Map<string, { organizationId: string; dayKey: string; costUsd: number }>();
+  private readonly reservations = new Map<
+    string,
+    { organizationId: string; dayKey: string; costUsd: number; expiresAt: number }
+  >();
+  private readonly reservationTtlMs: number;
+
+  constructor(options: CostStoreOptions = {}) {
+    this.reservationTtlMs = options.reservationTtlMs ?? DEFAULT_RESERVATION_TTL_MS;
+  }
 
   recordSpend(organizationId: string, costUsd: number, at = new Date()): void {
     if (costUsd < 0) {
@@ -38,7 +53,12 @@ export class InMemoryCostStore {
     if (costUsd < 0) {
       throw new Error("costUsd must be non-negative");
     }
-    this.reservations.set(reservationId, { organizationId, dayKey: utcDayKey(at), costUsd });
+    this.reservations.set(reservationId, {
+      organizationId,
+      dayKey: utcDayKey(at),
+      costUsd,
+      expiresAt: at.getTime() + this.reservationTtlMs,
+    });
   }
 
   /** Drops a reservation; returns false if it was unknown or already released. */
@@ -50,7 +70,11 @@ export class InMemoryCostStore {
   getDailyCommittedUsd(organizationId: string, at = new Date()): number {
     const dayKey = utcDayKey(at);
     let reserved = 0;
-    for (const r of this.reservations.values()) {
+    for (const [id, r] of this.reservations) {
+      if (r.expiresAt <= at.getTime()) {
+        this.reservations.delete(id);
+        continue;
+      }
       if (r.organizationId === organizationId && r.dayKey === dayKey) {
         reserved += r.costUsd;
       }
@@ -91,6 +115,5 @@ export const defaultCostStore = new InMemoryCostStore();
 
 export function makeCorrelationId(action: string): string {
   const slug = action.replace(/[^a-z0-9]+/gi, "-").slice(0, 32);
-  const rand = Math.random().toString(36).slice(2, 10);
-  return `corr_${slug}_${rand}`;
+  return `corr_${slug}_${randomUUID()}`;
 }
