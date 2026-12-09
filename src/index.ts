@@ -23,6 +23,7 @@ export {
 
 export {
   assertLlmAllowed,
+  cancelLlmReservation,
   recordLlmSpend,
   LlmNotAllowedError,
   type LlmGateContext,

@@ -4,7 +4,8 @@ export function gateCall(input, options = {}) {
     const store = options.store ?? defaultCostStore;
     const dailyBudgetUsd = options.dailyHardCapUsd ?? DAILY_HARD_CAP_USD;
     const hardCapUsd = dailyBudgetUsd;
-    const budgetUsedUsd = store.getDailySpendUsd(input.organizationId);
+    // Includes calls already let through but not yet settled, so parallel calls cannot share the same headroom.
+    const budgetUsedUsd = store.getDailyCommittedUsd(input.organizationId);
     let priced;
     try {
         priced = priceLlmCall(input.model, input.promptTokens, input.completionTokens);

@@ -23,14 +23,25 @@ export function assertLlmAllowed(model, promptTokens, completionTokens, ctx, opt
         expectedRevenueUpliftUsd: ctx.expectedRevenueUpliftUsd ?? 0,
         skipRoiCheck: ctx.skipRoiCheck,
     };
-    const gate = gateCall(input, options);
+    const store = options.store ?? defaultCostStore;
+    const gate = gateCall(input, { ...options, store });
     if (!gate.ok) {
         throw new LlmNotAllowedError(gate.reason ?? "unknown");
     }
-    return { correlationId: makeCorrelationId(ctx.action) };
+    const correlationId = makeCorrelationId(ctx.action);
+    // Check and reserve run in the same synchronous step, so no other call can slip in between.
+    store.reserve(correlationId, organizationId, gate.predictedCostUsd);
+    return { correlationId };
 }
-export function recordLlmSpend(_correlationId, ctx, model, promptTokens, completionTokens, options = {}) {
+/** Settles a call: its reservation is replaced by the actual cost. */
+export function recordLlmSpend(correlationId, ctx, model, promptTokens, completionTokens, options = {}) {
     const store = options.store ?? defaultCostStore;
     const priced = priceLlmCall(model, promptTokens, completionTokens);
+    store.releaseReservation(correlationId);
     store.recordSpend(resolveOrgId(ctx), priced.costUsd);
+}
+/** For a call that failed before the provider billed anything: frees its share of the cap. */
+export function cancelLlmReservation(correlationId, options = {}) {
+    const store = options.store ?? defaultCostStore;
+    store.releaseReservation(correlationId);
 }

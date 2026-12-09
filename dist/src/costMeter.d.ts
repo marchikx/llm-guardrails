@@ -9,8 +9,16 @@ export declare class InMemoryCostStore {
     private readonly killSwitchByOrg;
     private globalKillSwitch;
     private readonly records;
+    /** Predicted cost of calls that passed the gate but have not reported actual spend yet. */
+    private readonly reservations;
     recordSpend(organizationId: string, costUsd: number, at?: Date): void;
     getDailySpendUsd(organizationId: string, at?: Date): number;
+    /** Holds `costUsd` against today's cap until the call settles or is cancelled. */
+    reserve(reservationId: string, organizationId: string, costUsd: number, at?: Date): void;
+    /** Drops a reservation; returns false if it was unknown or already released. */
+    releaseReservation(reservationId: string): boolean;
+    /** Recorded spend plus open reservations: what the hard cap is checked against. */
+    getDailyCommittedUsd(organizationId: string, at?: Date): number;
     setKillSwitch(on: boolean, organizationId?: string): void;
     getKillSwitch(organizationId?: string): boolean;
     getRecords(): readonly SpendRecord[];

@@ -16,4 +16,7 @@ export declare class LlmNotAllowedError extends Error {
 export declare function assertLlmAllowed(model: string, promptTokens: number, completionTokens: number, ctx: LlmGateContext, options?: AssertLlmOptions): {
     correlationId: string;
 };
-export declare function recordLlmSpend(_correlationId: string, ctx: LlmGateContext, model: string, promptTokens: number, completionTokens: number, options?: AssertLlmOptions): void;
+/** Settles a call: its reservation is replaced by the actual cost. */
+export declare function recordLlmSpend(correlationId: string, ctx: LlmGateContext, model: string, promptTokens: number, completionTokens: number, options?: AssertLlmOptions): void;
+/** For a call that failed before the provider billed anything: frees its share of the cap. */
+export declare function cancelLlmReservation(correlationId: string, options?: AssertLlmOptions): void;

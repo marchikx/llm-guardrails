@@ -14,6 +14,8 @@ export class InMemoryCostStore {
   private readonly killSwitchByOrg = new Map<string, boolean>();
   private globalKillSwitch = false;
   private readonly records: SpendRecord[] = [];
+  /** Predicted cost of calls that passed the gate but have not reported actual spend yet. */
+  private readonly reservations = new Map<string, { organizationId: string; dayKey: string; costUsd: number }>();
 
   recordSpend(organizationId: string, costUsd: number, at = new Date()): void {
     if (costUsd < 0) {
@@ -29,6 +31,31 @@ export class InMemoryCostStore {
   getDailySpendUsd(organizationId: string, at = new Date()): number {
     const dayKey = utcDayKey(at);
     return this.spendByOrgDay.get(`${organizationId}:${dayKey}`) ?? 0;
+  }
+
+  /** Holds `costUsd` against today's cap until the call settles or is cancelled. */
+  reserve(reservationId: string, organizationId: string, costUsd: number, at = new Date()): void {
+    if (costUsd < 0) {
+      throw new Error("costUsd must be non-negative");
+    }
+    this.reservations.set(reservationId, { organizationId, dayKey: utcDayKey(at), costUsd });
+  }
+
+  /** Drops a reservation; returns false if it was unknown or already released. */
+  releaseReservation(reservationId: string): boolean {
+    return this.reservations.delete(reservationId);
+  }
+
+  /** Recorded spend plus open reservations: what the hard cap is checked against. */
+  getDailyCommittedUsd(organizationId: string, at = new Date()): number {
+    const dayKey = utcDayKey(at);
+    let reserved = 0;
+    for (const r of this.reservations.values()) {
+      if (r.organizationId === organizationId && r.dayKey === dayKey) {
+        reserved += r.costUsd;
+      }
+    }
+    return this.getDailySpendUsd(organizationId, at) + reserved;
   }
 
   setKillSwitch(on: boolean, organizationId?: string): void {
@@ -55,6 +82,7 @@ export class InMemoryCostStore {
     this.killSwitchByOrg.clear();
     this.globalKillSwitch = false;
     this.records.length = 0;
+    this.reservations.clear();
   }
 }
 
