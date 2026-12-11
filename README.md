@@ -19,7 +19,7 @@ assertLlmAllowed("gpt-4o-mini", 100, 50, {
 
 The check reserves the predicted cost. After the call, report what it really cost with `recordLlmSpend(correlationId, ...)`, or `cancelLlmReservation(correlationId)` if it failed before anything was billed.
 
-Reservations are held in the memory of the process that made them, so the cap holds exactly within one process. Several processes sharing one store each see only their own in-flight reservations; for that setup the store itself has to reserve atomically.
+Reservations are held in the memory of the process that made them, so the cap holds exactly within one process. There is no store interface yet (`store` takes an `InMemoryCostStore`); running several processes would need one with an atomic check-and-reserve.
 
 ```bash
 npm run verify
