@@ -5,7 +5,7 @@
 **Audience:** anyone shipping agent/worker code that calls paid models.  
 **What it does:** unknown models are denied; a daily hard cap fails closed, also under parallel calls; kill switch; PII/prompt sanitize helpers.
 
-**Demo:** “Block an LLM call” on https://marchikx.github.io/ops-hq-demo/
+**See it:** “Block an LLM call” on https://marchikx.github.io/ops-hq-demo/
 
 ```ts
 import { assertLlmAllowed, InMemoryCostStore } from "llm-guardrails";
@@ -19,6 +19,8 @@ assertLlmAllowed("gpt-4o-mini", 100, 50, {
 
 The check reserves the predicted cost. After the call, report what it really cost with `recordLlmSpend(correlationId, ...)`, or `cancelLlmReservation(correlationId)` if it failed before anything was billed.
 
+Reservations are held in the memory of the process that made them, so the cap holds exactly within one process. Several processes sharing one store each see only their own in-flight reservations; for that setup the store itself has to reserve atomically.
+
 ```bash
 npm run verify
 ```
@@ -31,4 +33,4 @@ Each note covers one failure on the spend path: how to reproduce it, the test, t
 
 - [Parallel calls overshoot the daily hard cap](docs/failure-notes/parallel-calls-overshoot-cap.md)
 
-MIT · Hire: https://github.com/marchikx/marchikx/issues/new?template=hire.md
+MIT — see [LICENSE](LICENSE).
