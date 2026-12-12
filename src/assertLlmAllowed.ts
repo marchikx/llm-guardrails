@@ -68,7 +68,7 @@ export function recordLlmSpend(
   options: AssertLlmOptions = {},
 ): boolean {
   const store = options.store ?? defaultCostStore;
-  const priced = priceLlmCall(model, promptTokens, completionTokens);
+  const priced = priceLlmCall(model, promptTokens, completionTokens, options.prices);
   const settled = store.releaseReservation(correlationId);
   store.recordSpend(resolveOrgId(ctx), priced.costUsd);
   return settled;

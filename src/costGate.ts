@@ -3,6 +3,7 @@ import {
   MIN_ROI_RATIO_BY_TIER,
   priceLlmCall,
   type CostTier,
+  type ModelPrice,
 } from "./priceTable.js";
 import { defaultCostStore, type InMemoryCostStore } from "./costMeter.js";
 
@@ -29,6 +30,8 @@ export interface CostGateResult {
 export type GateCallOptions = {
   store?: InMemoryCostStore;
   dailyHardCapUsd?: number;
+  /** Replaces the bundled example table; a model missing from it is denied as UNKNOWN_MODEL. */
+  prices?: Readonly<Record<string, ModelPrice>>;
 };
 
 export function gateCall(
@@ -47,6 +50,7 @@ export function gateCall(
       input.model,
       input.promptTokens,
       input.completionTokens,
+      options.prices,
     );
   } catch {
     return {

@@ -7,6 +7,10 @@ export interface ModelPrice {
   canonical: string;
 }
 
+/**
+ * Example prices in USD per 1k tokens, kept only so the package works out of the box.
+ * They are not updated with vendor price changes: pass your own table as `prices`.
+ */
 export const MODEL_PRICES: Record<string, ModelPrice> = {
   "claude-3-haiku": {
     inputPer1k: 0.00025,
@@ -66,8 +70,9 @@ export function priceLlmCall(
   model: string,
   promptTokens: number,
   completionTokens: number,
+  prices: Readonly<Record<string, ModelPrice>> = MODEL_PRICES,
 ): { costUsd: number; tier: CostTier; canonical: string } {
-  const price = MODEL_PRICES[model];
+  const price = Object.hasOwn(prices, model) ? prices[model] : undefined;
   if (!price) {
     throw new Error(`Unknown LLM model pricing: ${model || "<empty>"} — fail-closed (no silent default)`);
   }

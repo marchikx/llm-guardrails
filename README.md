@@ -28,6 +28,24 @@ npm run verify          # typecheck, then tests (`make verify` runs the same)
 
 Unknown model names return `UNKNOWN_MODEL` — no silent “assume expensive” pricing.
 
+## Prices
+
+`MODEL_PRICES` is an example table (USD per 1k tokens) so the package runs out of the box; it does not follow vendor price changes. Pass the prices you actually pay, and use the same table when you settle:
+
+```ts
+const prices = {
+  "my-model": { inputPer1k: 0.001, outputPer1k: 0.004, tier: "TIER_2", canonical: "my-model" },
+};
+const { correlationId } = assertLlmAllowed("my-model", 800, 200, ctx, { store, prices });
+recordLlmSpend(correlationId, ctx, "my-model", usage.input, usage.output, { store, prices });
+```
+
+The table you pass replaces the bundled one, so a model you did not list is denied.
+
+## What the prompt sanitizer is not
+
+`sanitizePromptInjection` masks a short list of known phrases and control characters. A reworded or translated instruction gets through, so it does not stop prompt injection; use it to keep logs and prompts tidy, and rely on keeping untrusted text out of the system prompt and out of reach of tools. `redactPII` is pattern-based too and will miss formats it has no pattern for.
+
 ## Failure notes
 
 Each note covers one failure on the spend path: how to reproduce it, the test, the fix, and what was left out.

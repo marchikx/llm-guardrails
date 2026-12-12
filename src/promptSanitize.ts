@@ -18,6 +18,12 @@ export function stripControlChars(text: string): string {
   return text.replace(CONTROL_CHAR, "");
 }
 
+/**
+ * Strips control characters, masks a few well-known injection phrases and caps length.
+ * A phrase list is easy to get around (paraphrase, another language, encoding), so treat this
+ * as log hygiene, not as a defence: keep untrusted text out of the system prompt and give the
+ * model no tool it could misuse with it.
+ */
 export function sanitizePromptInjection(text: string, maxLen = 10_000): string {
   if (!text) return "";
   const cap = Math.max(0, Math.min(maxLen, 500_000));
