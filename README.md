@@ -26,7 +26,7 @@ npm ci
 npm run verify          # typecheck, then tests (`make verify` runs the same)
 ```
 
-Unknown model names return `UNKNOWN_MODEL` — no silent “assume expensive” pricing.
+Unknown model names return `UNKNOWN_MODEL` — no silent “assume expensive” pricing. Token counts that are negative, `NaN` or infinite return `INVALID_TOKEN_COUNT`, so a bad estimate cannot poison the running total and open the cap.
 
 ## Prices
 

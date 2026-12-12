@@ -2,6 +2,7 @@ import {
   DAILY_HARD_CAP_USD,
   MIN_ROI_RATIO_BY_TIER,
   priceLlmCall,
+  InvalidUsageError,
   type CostTier,
   type ModelPrice,
 } from "./priceTable.js";
@@ -52,12 +53,12 @@ export function gateCall(
       input.completionTokens,
       options.prices,
     );
-  } catch {
+  } catch (err) {
     return {
       ok: false,
       tier: "TIER_3",
       predictedCostUsd: 0,
-      reason: "UNKNOWN_MODEL",
+      reason: err instanceof InvalidUsageError ? "INVALID_TOKEN_COUNT" : "UNKNOWN_MODEL",
       budgetUsedUsd,
       dailyBudgetUsd,
     };

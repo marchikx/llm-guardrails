@@ -3,6 +3,7 @@ export {
   MIN_ROI_RATIO_BY_TIER,
   DAILY_HARD_CAP_USD,
   priceLlmCall,
+  InvalidUsageError,
   type CostTier,
   type ModelPrice,
 } from "./priceTable.js";

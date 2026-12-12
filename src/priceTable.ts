@@ -66,6 +66,13 @@ export const MIN_ROI_RATIO_BY_TIER: Record<CostTier, number> = {
 
 export const DAILY_HARD_CAP_USD = 50;
 
+export class InvalidUsageError extends Error {
+  constructor(model: string, promptTokens: number, completionTokens: number) {
+    super(`Token counts must be finite and non-negative (model ${model}: ${promptTokens}/${completionTokens})`);
+    this.name = "InvalidUsageError";
+  }
+}
+
 export function priceLlmCall(
   model: string,
   promptTokens: number,
@@ -79,5 +86,10 @@ export function priceLlmCall(
   const costUsd =
     (promptTokens / 1000) * price.inputPer1k +
     (completionTokens / 1000) * price.outputPer1k;
+  // NaN compares false with everything, so one NaN in the committed total would open the cap for good.
+  const badCount = (n: number) => !Number.isFinite(n) || n < 0;
+  if (badCount(promptTokens) || badCount(completionTokens) || !Number.isFinite(costUsd) || costUsd < 0) {
+    throw new InvalidUsageError(model, promptTokens, completionTokens);
+  }
   return { costUsd, tier: price.tier, canonical: price.canonical };
 }

@@ -33,8 +33,8 @@ export class InMemoryCostStore {
   }
 
   recordSpend(organizationId: string, costUsd: number, at = new Date()): void {
-    if (costUsd < 0) {
-      throw new Error("costUsd must be non-negative");
+    if (!Number.isFinite(costUsd) || costUsd < 0) {
+      throw new Error("costUsd must be a finite, non-negative number");
     }
     const dayKey = utcDayKey(at);
     const mapKey = `${organizationId}:${dayKey}`;
@@ -50,8 +50,8 @@ export class InMemoryCostStore {
 
   /** Holds `costUsd` against today's cap until the call settles or is cancelled. */
   reserve(reservationId: string, organizationId: string, costUsd: number, at = new Date()): void {
-    if (costUsd < 0) {
-      throw new Error("costUsd must be non-negative");
+    if (!Number.isFinite(costUsd) || costUsd < 0) {
+      throw new Error("costUsd must be a finite, non-negative number");
     }
     this.reservations.set(reservationId, {
       organizationId,
