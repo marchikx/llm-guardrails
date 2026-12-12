@@ -22,7 +22,8 @@ The check reserves the predicted cost. After the call, report what it really cos
 Reservations are held in the memory of the process that made them, so the cap holds exactly within one process. There is no store interface yet (`store` takes an `InMemoryCostStore`); running several processes would need one with an atomic check-and-reserve.
 
 ```bash
-npm run verify
+npm ci
+npm run verify          # typecheck, then tests (`make verify` runs the same)
 ```
 
 Unknown model names return `UNKNOWN_MODEL` — no silent “assume expensive” pricing.
