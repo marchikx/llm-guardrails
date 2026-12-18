@@ -27,7 +27,7 @@ Reservations are held in the memory of the process that made them, so the cap ho
 
 `InMemoryCostStore` keeps two things: the totals per organization and UTC day that the hard cap reads, and a list of single spends for audit (`getRecords()`). Both are bounded, so a gateway that runs for months does not grow:
 
-- Totals and records of the last `retainDays` UTC days stay (default 2: today and yesterday), counted back from today on the wall clock, the clock the cap reads "today" from. Older days are dropped when the clock enters a new day. A spend dated before the retained days is not stored. A spend dated in the future never moves the retention, so it cannot erase today's totals.
+- Totals and records of the last `retainDays` UTC days stay (default 2: today and yesterday; the largest accepted value is 36 500, or `Infinity`), counted back from today on the wall clock, the clock the cap reads "today" from. Older days are dropped when the clock enters a new day. A spend dated before the retained days is not stored. A spend dated in the future never moves the retention, so it cannot erase today's totals.
 - `getRecords()` holds at most `maxRecords` entries (default 10 000); the oldest go first.
 - The cap only ever reads today's total, so limits behave exactly as before. If you need a durable audit trail, write each spend to your own log.
 

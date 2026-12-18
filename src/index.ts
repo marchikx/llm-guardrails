@@ -15,6 +15,7 @@ export {
   DEFAULT_RESERVATION_TTL_MS,
   DEFAULT_RETAIN_DAYS,
   DEFAULT_MAX_RECORDS,
+  MAX_RETAIN_DAYS,
   type CostStoreOptions,
   type SpendRecord,
 } from "./costMeter.js";

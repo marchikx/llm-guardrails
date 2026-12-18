@@ -7,6 +7,11 @@ export const DEFAULT_RESERVATION_TTL_MS = 15 * 60 * 1000;
 export const DEFAULT_RETAIN_DAYS = 2;
 /** Most spend records `getRecords()` holds before the oldest are dropped. */
 export const DEFAULT_MAX_RECORDS = 10_000;
+/**
+ * Largest finite `retainDays`: 100 years. Far past this the cutoff day stops being a valid date
+ * ("NaN-NaN-NaN"), every real day sorts below it, and the store would drop all spend and open the cap.
+ */
+export const MAX_RETAIN_DAYS = 36_500;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -14,7 +19,7 @@ export type CostStoreOptions = {
   reservationTtlMs?: number;
   /**
    * UTC days of spend kept, counted back from today by the wall clock, the same clock the hard cap
-   * reads "today" from. Older days are audit data. Default 2. `Infinity` keeps everything (memory grows).
+   * reads "today" from. Older days are audit data. Default 2, at most 36 500. `Infinity` keeps everything (memory grows).
    */
   retainDays?: number;
   /** Most records `getRecords()` holds; the oldest go first. Default 10 000. `Infinity` keeps everything. */
@@ -25,10 +30,10 @@ function utcDayKey(now = new Date()): string {
   return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}-${String(now.getUTCDate()).padStart(2, "0")}`;
 }
 
-function assertRetention(name: string, value: number, min: number): void {
+function assertRetention(name: string, value: number, min: number, max = Number.MAX_SAFE_INTEGER): void {
   if (value === Number.POSITIVE_INFINITY) return;
-  if (!Number.isInteger(value) || value < min) {
-    throw new RangeError(`${name} must be an integer of at least ${min}, or Infinity`);
+  if (!Number.isInteger(value) || value < min || value > max) {
+    throw new RangeError(`${name} must be an integer from ${min} to ${max}, or Infinity`);
   }
 }
 
@@ -62,7 +67,7 @@ export class InMemoryCostStore {
     this.reservationTtlMs = options.reservationTtlMs ?? DEFAULT_RESERVATION_TTL_MS;
     this.retainDays = options.retainDays ?? DEFAULT_RETAIN_DAYS;
     this.maxRecords = options.maxRecords ?? DEFAULT_MAX_RECORDS;
-    assertRetention("retainDays", this.retainDays, 1);
+    assertRetention("retainDays", this.retainDays, 1, MAX_RETAIN_DAYS);
     assertRetention("maxRecords", this.maxRecords, 0);
   }
 
