@@ -19,7 +19,28 @@ assertLlmAllowed("gpt-4o-mini", 100, 50, {
 
 The check reserves the predicted cost. After the call, report what it really cost with `recordLlmSpend(correlationId, ...)`, or `cancelLlmReservation(correlationId)` if it failed before anything was billed.
 
-Reservations are held in the memory of the process that made them, so the cap holds exactly within one process. There is no store interface yet (`store` takes an `InMemoryCostStore`); running several processes would need one with an atomic check-and-reserve.
+Reservations are held in the memory of the process that made them, so the cap holds exactly within one process.
+
+## Memory use
+
+`InMemoryCostStore` keeps two things: the totals per organization and UTC day that the hard cap reads, and a list of single spends for audit (`getRecords()`). Both are bounded, so a gateway that runs for months does not grow:
+
+- Totals and records of the last `retainDays` UTC days stay (default 2: today and yesterday). Older days are dropped when a newer day is first seen. A spend dated before the retained days is not stored.
+- `getRecords()` holds at most `maxRecords` entries (default 10 000); the oldest go first.
+- The cap only ever reads today's total, so limits behave exactly as before. If you need a durable audit trail, write each spend to your own log.
+
+```ts
+new InMemoryCostStore({ retainDays: 7, maxRecords: 50_000 });
+new InMemoryCostStore({ retainDays: Infinity, maxRecords: Infinity }); // the old, unbounded behaviour
+```
+
+`tests/costMeterGrowth.test.ts` spends 30 000 times over ten days and checks the size and the totals.
+
+## Not covered: several processes
+
+Each process has its own store, so N replicas can together spend up to N times the cap. Until that is solved, run one process per cap, or give each replica its share (`dailyHardCapUsd` divided by the number of replicas).
+
+A shared store is left out on purpose. `gateCall` and `assertLlmAllowed` are synchronous, and check-and-reserve is atomic only because they run in one synchronous step. A Postgres or Redis store would need an async API with one atomic "reserve if within the cap" operation, for example a single `UPDATE … WHERE spent + reserved + $cost <= $cap RETURNING`. That changes the signatures of the functions above, so it is a separate, breaking change and not part of this release.
 
 ```bash
 npm ci

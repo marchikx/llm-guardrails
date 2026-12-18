@@ -13,6 +13,8 @@ export {
   defaultCostStore,
   makeCorrelationId,
   DEFAULT_RESERVATION_TTL_MS,
+  DEFAULT_RETAIN_DAYS,
+  DEFAULT_MAX_RECORDS,
   type CostStoreOptions,
   type SpendRecord,
 } from "./costMeter.js";
