@@ -1,6 +1,6 @@
 {
   "name": "@xmarchik/llm-guardrails",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Fail-closed LLM budget ceiling, kill switch, circuit breakers, PII redaction",
   "keywords": [
     "llm",
