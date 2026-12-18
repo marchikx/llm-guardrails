@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_MAX_RECORDS,
   DEFAULT_RETAIN_DAYS,
@@ -8,17 +8,30 @@ import {
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DAY_ZERO = Date.UTC(2026, 11, 1);
 
-/** `perDay` spends on each of `days` consecutive UTC days, spread over a few organisations. */
+/**
+ * `perDay` spends on each of `days` consecutive UTC days, spread over a few organisations. The wall
+ * clock follows each spend, as it would in a process that runs for those days.
+ */
 function spendOverDays(store: InMemoryCostStore, days: number, perDay: number, costUsd: number): void {
   for (let day = 0; day < days; day += 1) {
     for (let i = 0; i < perDay; i += 1) {
       const at = new Date(DAY_ZERO + day * DAY_MS + (i % 86_000) * 1000);
+      vi.setSystemTime(at);
       store.recordSpend(`org-${i % 3}`, costUsd, at);
     }
   }
 }
 
 describe("InMemoryCostStore memory", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(DAY_ZERO));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   // Reproduces the review finding: `records` only ever grew, so a long-running gateway kept every
   // spend since it started. 30 000 spends over ten days must not all stay in memory.
   it("does not keep every spend of a long-running process", () => {
@@ -87,9 +100,11 @@ describe("InMemoryCostStore memory", () => {
 
   it("clear() resets the retention clock too", () => {
     const store = new InMemoryCostStore();
-    store.recordSpend("acme", 1, new Date(DAY_ZERO + 30 * DAY_MS));
+    vi.setSystemTime(new Date(DAY_ZERO + 30 * DAY_MS));
+    store.recordSpend("acme", 1);
     store.clear();
 
+    vi.setSystemTime(new Date(DAY_ZERO));
     store.recordSpend("acme", 2, new Date(DAY_ZERO));
 
     expect(store.getDailySpendUsd("acme", new Date(DAY_ZERO))).toBe(2);

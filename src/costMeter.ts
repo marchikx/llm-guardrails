@@ -13,8 +13,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export type CostStoreOptions = {
   reservationTtlMs?: number;
   /**
-   * UTC days of spend kept, counted back from the newest day seen. The hard cap only reads today's
-   * total, so older days are audit data. Default 2. `Infinity` keeps everything (memory grows).
+   * UTC days of spend kept, counted back from today by the wall clock, the same clock the hard cap
+   * reads "today" from. Older days are audit data. Default 2. `Infinity` keeps everything (memory grows).
    */
   retainDays?: number;
   /** Most records `getRecords()` holds; the oldest go first. Default 10 000. `Infinity` keeps everything. */
@@ -53,8 +53,8 @@ export class InMemoryCostStore {
   private readonly reservationTtlMs: number;
   private readonly retainDays: number;
   private readonly maxRecords: number;
-  /** Newest `at` seen by `recordSpend`; retention counts back from it, so a replayed clock stays deterministic. */
-  private newestAtMs = Number.NEGATIVE_INFINITY;
+  /** UTC day the cutoff was last computed for. Driven by the wall clock, never by a caller's `at`. */
+  private retentionDayKey = "";
   /** Day keys sort as text; anything below this one is outside the retention. */
   private cutoffDayKey = "";
 
@@ -71,7 +71,7 @@ export class InMemoryCostStore {
       throw new Error("costUsd must be a finite, non-negative number");
     }
     const dayKey = utcDayKey(at);
-    this.advanceRetention(at);
+    this.advanceRetention();
     if (dayKey < this.cutoffDayKey) {
       // Older than the retained days: it cannot touch today's cap, and keeping it would only grow memory.
       return;
@@ -142,16 +142,20 @@ export class InMemoryCostStore {
     return this.records;
   }
 
-  /** Moves the retention forward when a newer UTC day shows up, and drops what fell out of it. */
-  private advanceRetention(at: Date): void {
-    const atMs = at.getTime();
-    if (atMs <= this.newestAtMs) return;
-    const previousNewestDay = this.newestAtMs === Number.NEGATIVE_INFINITY ? "" : utcDayKey(new Date(this.newestAtMs));
-    this.newestAtMs = atMs;
-    if (utcDayKey(at) === previousNewestDay || this.retainDays === Number.POSITIVE_INFINITY) return;
+  /**
+   * Moves the retention forward when the wall clock enters a new UTC day, and drops what fell out of it.
+   * It must not follow the `at` a caller passes: a spend dated in the future would otherwise push the
+   * cutoff past today and erase the totals the hard cap reads.
+   */
+  private advanceRetention(): void {
+    const now = new Date();
+    const today = utcDayKey(now);
+    if (today === this.retentionDayKey) return;
+    this.retentionDayKey = today;
+    if (this.retainDays === Number.POSITIVE_INFINITY) return;
 
-    const newestDayStart = Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate());
-    this.cutoffDayKey = utcDayKey(new Date(newestDayStart - (this.retainDays - 1) * DAY_MS));
+    const todayStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+    this.cutoffDayKey = utcDayKey(new Date(todayStart - (this.retainDays - 1) * DAY_MS));
     for (const dayKey of this.spendByDay.keys()) {
       if (dayKey < this.cutoffDayKey) this.spendByDay.delete(dayKey);
     }
@@ -163,7 +167,7 @@ export class InMemoryCostStore {
   }
 
   clear(): void {
-    this.newestAtMs = Number.NEGATIVE_INFINITY;
+    this.retentionDayKey = "";
     this.cutoffDayKey = "";
     this.spendByDay.clear();
     this.killSwitchByOrg.clear();
