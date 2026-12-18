@@ -5,10 +5,12 @@
 **Audience:** anyone shipping agent/worker code that calls paid models.  
 **What it does:** unknown models are denied; a daily hard cap fails closed, also under parallel calls; kill switch; PII/prompt sanitize helpers.
 
+**Package name:** `@marchikx/llm-guardrails`. The unscoped name `llm-guardrails` on npm belongs to an unrelated project, so this one is published under the owner's scope.
+
 **See it:** “Block an LLM call” on https://marchikx.github.io/ops-hq-demo/
 
 ```ts
-import { assertLlmAllowed, InMemoryCostStore } from "llm-guardrails";
+import { assertLlmAllowed, InMemoryCostStore } from "@marchikx/llm-guardrails";
 
 assertLlmAllowed("gpt-4o-mini", 100, 50, {
   action: "draft",

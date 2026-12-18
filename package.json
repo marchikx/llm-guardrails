@@ -1,7 +1,26 @@
 {
-  "name": "llm-guardrails",
+  "name": "@marchikx/llm-guardrails",
   "version": "1.1.1",
   "description": "Fail-closed LLM budget ceiling, kill switch, circuit breakers, PII redaction",
+  "keywords": [
+    "llm",
+    "budget",
+    "cost-cap",
+    "kill-switch",
+    "circuit-breaker",
+    "pii-redaction",
+    "guardrails"
+  ],
+  "homepage": "https://github.com/marchikx/llm-guardrails#readme",
+  "bugs": {
+    "url": "https://github.com/marchikx/llm-guardrails/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marchikx/llm-guardrails.git"
+  },
+  "license": "MIT",
+  "author": "Andrii Marchuk (https://github.com/marchikx)",
   "type": "module",
   "main": "./dist/src/index.js",
   "types": "./dist/src/index.d.ts",
@@ -13,19 +32,25 @@
     }
   },
   "files": [
-    "dist",
-    "src",
-    "LICENSE",
-    "README.md"
+    "dist/src",
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
-    "build": "tsc",
+    "clean": "node -e \"import('node:fs').then(fs => fs.rmSync('dist', { recursive: true, force: true }))\"",
+    "build": "npm run clean && tsc -p tsconfig.build.json",
     "prepare": "npm run build",
+    "prepublishOnly": "npm run verify && npm run build && node scripts/check-pack.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "verify": "npm run typecheck && npm run test"
   },
-  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "typescript": "^7.0.2",
