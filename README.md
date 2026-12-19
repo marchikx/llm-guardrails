@@ -1,6 +1,10 @@
 # llm-guardrails — stop unbounded LLM bills
 
-[![CI](https://github.com/marchikx/llm-guardrails/actions/workflows/ci.yml/badge.svg)](https://github.com/marchikx/llm-guardrails/actions/workflows/ci.yml)
+[![CI](https://github.com/marchikx/llm-guardrails/actions/workflows/ci.yml/badge.svg)](https://github.com/marchikx/llm-guardrails/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/@xmarchik/llm-guardrails.svg)](https://www.npmjs.com/package/@xmarchik/llm-guardrails)
+
+```bash
+npm install @xmarchik/llm-guardrails
+```
 
 **Audience:** anyone shipping agent/worker code that calls paid models.  
 **What it does:** unknown models are denied; a daily hard cap fails closed, also under parallel calls; kill switch; PII/prompt sanitize helpers.
